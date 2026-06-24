@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AniConnection · 数字扩列墙</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <style>
+        :root {
+            --bg-base: #090914;
+            --bg-card: rgba(18, 18, 38, 0.52);
+            --bg-card-hover: rgba(24, 24, 52, 0.72);
+            --border-card: rgba(255, 255, 255, 0.07);
+            --border-card-hover: rgba(170, 150, 255, 0.4);
+            --text-primary: #ecebf3;
+            --text-secondary: #a9a6c2;
+            --text-muted: #6e6b8a;
+            --glow-purple: rgba(140, 110, 255, 0.22);
+            --glow-cyan: rgba(80, 190, 220, 0.18);
+            --glow-pink: rgba(230, 120, 180, 0.16);
+            --tag-bg: rgba(140, 120, 230, 0.16);
+            --tag-text: #c5b8ff;
+            --like-bg: rgba(110, 210, 160, 0.11);
+            --like-text: #8ee0b0;
+            --dislike-bg: rgba(230, 110, 110, 0.11);
+            --dislike-text: #f0a0a0;
+            --fab-bg: rgba(130, 105, 240, 0.88);
+            --fab-glow: rgba(140, 115, 255, 0.45);
+            --modal-overlay: rgba(0, 0, 0, 0.62);
+            --modal-bg: rgba(16, 16, 34, 0.86);
+            --input-bg: rgba(255, 255, 255, 0.035);
+            --input-border: rgba(255, 255, 255, 0.1);
+            --input-focus-border: rgba(170, 150, 255, 0.55);
+            --toggle-track: rgba(255, 255, 255, 0.14);
+            --toggle-active: rgba(140, 115, 255, 0.75);
+            --shadow-card: 0 4px 28px rgba(0, 0, 0, 0.42), 0 1px 6px rgba(0, 0, 0, 0.3);
+            --shadow-card-hover: 0 16px 55px rgba(90, 60, 180, 0.28), 0 2px 14px rgba(0, 0, 0, 0.45), 0 0 90px rgba(130, 105, 240, 0.18);
+            --radius-card: 22px;
+            --radius-tag: 20px;
+            --font-cn: 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+            --font-serif: 'Source Han Serif CN', 'Noto Serif SC', 'STSong', 'SimSun', serif;
+            --font-mono: 'SF Mono', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+            --font-cursive: 'STXingkai', 'KaiTi', 'Ma Shan Zheng', cursive;
+            --font-rounded: 'Varela Round', 'Nunito', 'Quicksand', 'PingFang SC', sans-serif;
+            --transition-card: 0.45s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        body.light-mode {
+            --bg-base: #f3f2f8;
+            --bg-card: rgba(255, 255, 255, 0.58);
+            --bg-card-hover: rgba(255, 255, 255, 0.82);
+            --border-card: rgba(0, 0, 0, 0.05);
+            --border-card-hover: rgba(120, 90, 210, 0.38);
+            --text-primary: #1c1a28;
+            --text-secondary: #4d4862;
+            --text-muted: #8a85a0;
+            --glow-purple: rgba(120, 90, 220, 0.11);
+            --glow-cyan: rgba(60, 170, 190, 0.09);
+            --glow-pink: rgba(210, 90, 150, 0.09);
+            --tag-bg: rgba(120, 100, 200, 0.12);
+            --tag-text: #5c4aaf;
+            --like-bg: rgba(80, 170, 120, 0.09);
+            --like-text: #3d8c60;
+            --dislike-bg: rgba(200, 80, 80, 0.09);
+            --dislike-text: #b85050;
+            --fab-bg: rgba(120, 90, 220, 0.92);
+            --fab-glow: rgba(120, 90, 220, 0.32);
+            --modal-overlay: rgba(0, 0, 0, 0.38);
+            --modal-bg: rgba(255, 255, 255, 0.82);
+            --input-bg: rgba(0, 0, 0, 0.025);
+            --input-border: rgba(0, 0, 0, 0.09);
+            --input-focus-border: rgba(120, 90, 210, 0.55);
+            --toggle-track: rgba(0, 0, 0, 0.11);
+            --toggle-active: rgba(120, 90, 210, 0.6);
+            --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.07), 0 1px 5px rgba(0, 0, 0, 0.04);
+            --shadow-card-hover: 0 16px 50px rgba(80, 50, 160, 0.16), 0 3px 12px rgba(0, 0, 0, 0.09), 0 0 70px rgba(100, 70, 180, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: var(--font-cn);
+            background: var(--bg-base);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background 0.6s ease, color 0.6s ease;
+            position: relative;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        #particle-canvas {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 0; pointer-events: none;
+        }
+
+        .bg-aurora {
+            position: fixed; border-radius: 50%; filter: blur(140px);
+            pointer-events: none; z-index: 0; opacity: 0.45; transition: opacity 0.6s ease;
+        }
+        .bg-aurora.aurora-1 {
+            width: 70vw; height: 70vw; max-width: 800px; max-height: 800px;
+            background: radial-gradient(circle, rgba(140, 110, 255, 0.32) 0%, transparent 70%);
+            top: -18%; left: -12%;
+            animation: aurora-drift-1 20s ease-in-out infinite;
+        }
+        .bg-aurora.aurora-2 {
+            width: 55vw; height: 55vw; max-width: 650px; max-height: 650px;
+            background: radial-gradient(circle, rgba(80, 200, 220, 0.26) 0%, transparent 70%);
+            bottom: -15%; right: -10%;
+            animation: aurora-drift-2 24s ease-in-out infinite;
+        }
+        .bg-aurora.aurora-3 {
+            width: 45vw; height: 45vw; max-width: 520px; max-height: 520px;
+            background: radial-gradient(circle, rgba(230, 130, 180, 0.2) 0%, transparent 70%);
+            top: 48%; left: 52%;
+            animation: aurora-drift-3 22s ease-in-out infinite;
+        }
+        body.light-mode .bg-aurora { opacity: 0.28; }
+
+        @keyframes aurora-drift-1 {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            25% { transform: translate(90px, 60px) scale(1.12); }
+            50% { transform: translate(40px, -40px) scale(0.92); }
+            75% { transform: translate(-50px, 70px) scale(1.06); }
+        }
+        @keyframes aurora-drift-2 {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(-70px, -50px) scale(1.08); }
+            66% { transform: translate(50px, 40px) scale(0.86); }
+        }
+        @keyframes aurora-drift-3 {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            30% { transform: translate(-40%, -55%) scale(1.18); }
+            60% { transform: translate(-55%, -42%) scale(0.82); }
+        }
+
+        .main-container {
+            position: relative; z-index: 1; max-width: 1320px;
+            margin: 0 auto; padding: 36px 26px 110px;
+        }
+        .top-bar {
+            display: flex; align-items: flex-end; justify-content: space-between;
+            margin-bottom: 52px; flex-wrap: wrap; gap: 18px;
+        }
+        .brand {
+            display: flex; flex-direction: column; gap: 4px;
+        }
+        .brand-en {
+            font-size: clamp(2rem, 4.2vw, 3rem);
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            line-height: 1;
+            background: linear-gradient(135deg, #d4c8ff 0%, #a8e0f5 45%, #f5c8e0 100%);
+            -webkit-background-clip: text; background-clip: text;
+            -webkit-text-fill-color: transparent;
+            position: relative;
+        }
+        .brand-en::after {
+            content: ''; position: absolute; bottom: -2px; left: 0;
+            width: 100%; height: 1px;
+            background: linear-gradient(90deg, transparent 0%, rgba(180, 160, 255, 0.55) 20%, rgba(120, 200, 230, 0.45) 80%, transparent 100%);
+            opacity: 0.7;
+        }
+        .brand-cn {
+            font-size: 0.92rem;
+            color: var(--text-muted);
+            letter-spacing: 0.18em;
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+        .brand-tagline {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            letter-spacing: 0.06em;
+            margin-top: 4px;
+        }
+        .top-actions {
+            display: flex; align-items: center; gap: 14px;
+        }
+        .theme-toggle-btn {
+            width: 42px; height: 42px; border-radius: 50%;
+            border: 1.5px solid var(--border-card); background: var(--bg-card);
+            backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            transition: all 0.35s ease; color: var(--text-primary); position: relative; z-index: 10; flex-shrink: 0;
+        }
+        .theme-toggle-btn svg {
+            width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8;
+            transition: transform 0.4s ease, opacity 0.3s ease;
+        }
+        .theme-toggle-btn:hover {
+            border-color: var(--border-card-hover);
+            box-shadow: 0 0 28px var(--glow-purple);
+            transform: rotate(20deg) scale(1.08);
+        }
+        .refresh-hint {
+            font-size: 0.76rem; color: var(--text-muted); letter-spacing: 0.04em;
+            display: flex; align-items: center; gap: 8px; opacity: 0.75;
+            cursor: pointer; user-select: none; transition: opacity 0.3s;
+            padding: 8px 12px; border-radius: 20px;
+            background: var(--bg-card); border: 1px solid var(--border-card);
+            backdrop-filter: blur(12px);
+        }
+        .refresh-hint:hover { opacity: 1; border-color: var(--border-card-hover); }
+        .refresh-hint .dot-pulse {
+            width: 6px; height: 6px; border-radius: 50%; background: #90e0b8;
+            animation: dot-pulse-anim 1.8s ease-in-out infinite;
+        }
+        @keyframes dot-pulse-anim {
+            0%, 100% { opacity: 0.3; transform: scale(0.8); }
+            50% { opacity: 1; transform: scale(1.4); }
+        }
+
+        .card-wall { column-count: 3; column-gap: 28px; position: relative; z-index: 2; }
+        @media (max-width: 1100px) { .card-wall { column-count: 2; column-gap: 22px; } }
+        @media (max-width: 640px) {
+            .card-wall { column-count: 1; column-gap: 0; }
+            .main-container { padding: 22px 16px 96px; }
+            .top-bar { margin-bottom: 36px; }
+        }
+
+        .card-wrapper { break-inside: avoid; margin-bottom: 28px; perspective: 900px; cursor: default; }
+        .card {
+            position: relative; background: var(--bg-card); backdrop-filter: blur(26px);
+            -webkit-backdrop-filter: blur(26px); border: 1.5px solid var(--border-card);
+            border-radius: var(--radius-card); padding: 22px;
+            box-shadow: var(--shadow-card); transition: var(--transition-card);
+            overflow: hidden; transform-origin: center center; z-index: 1;
+            min-height: 320px; display: flex; flex-direction: column;
+        }
+        .card::before {
+            content: ''; position: absolute; inset: -1px; border-radius: var(--radius-card);
+            padding: 1.5px;
+            background: linear-gradient(135deg, transparent 25%, rgba(180, 160, 255, 0.35) 50%, transparent 75%);
+            background-size: 300% 100%;
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor; mask-composite: exclude;
+            pointer-events: none; z-index: 0; opacity: 0; transition: opacity 0.5s ease;
+        }
+        .card:hover {
+            background: var(--bg-card-hover); border-color: var(--border-card-hover);
+            box-shadow: var(--shadow-card-hover); transform: translateY(-7px) scale(1.02); z-index: 10;
+        }
+        .card:hover::before { opacity: 1; animation: border-glide 2.8s linear infinite; }
+        @keyframes border-glide {
+            0% { background-position: 100% 0; }
+            100% { background-position: -200% 0; }
+        }
+        .card-wrapper:nth-child(3n) .card { transform: rotate(0.5deg); }
+        .card-wrapper:nth-child(3n+1) .card { transform: rotate(-0.4deg); }
+        .card-wrapper:nth-child(5n+2) .card { transform: rotate(0.3deg); }
+        .card-wrapper:nth-child(7n) .card { transform: rotate(-0.6deg); }
+        .card-wrapper .card:hover { transform: translateY(-7px) scale(1.02) rotate(0deg) !important; }
+
+        .card .glint {
+            position: absolute; width: 60px; height: 60px; border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.07) 0%, transparent 70%);
+            pointer-events: none; z-index: 0; opacity: 0; transition: opacity 0.4s;
+        }
+        .card .glint.glint-1 { top: -12px; right: -12px; }
+        .card .glint.glint-2 { bottom: -18px; left: -18px; width: 40px; height: 40px; }
+        .card:hover .glint { opacity: 1; }
+
+        .card-image-area {
+            position: relative; width: 100%; height: 130px; border-radius: 16px;
+            margin-bottom: 16px; overflow: hidden; flex-shrink: 0;
+            background-size: cover; background-position: center;
+        }
+        .card-image-area .image-layer {
+            position: absolute; inset: 0; background-size: cover; background-position: center;
+            filter: blur(5px) brightness(0.6);
+            transition: filter 0.55s ease, transform 0.55s ease; z-index: 0;
+        }
+        .card-image-area .frost-overlay {
+            position: absolute; inset: 0;
+            background: rgba(15, 12, 30, 0.42); backdrop-filter: blur(2px);
+            -webkit-backdrop-filter: blur(2px); z-index: 1;
+            transition: background 0.5s ease, backdrop-filter 0.5s ease;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .card-image-area .frost-icon {
+            width: 28px; height: 28px; stroke: rgba(255,255,255,0.55); stroke-width: 1.5; fill: none;
+            transition: opacity 0.4s ease, transform 0.4s ease; z-index: 2;
+        }
+        .card:hover .card-image-area .image-layer { filter: blur(0px) brightness(0.9); transform: scale(1.05); }
+        .card:hover .card-image-area .frost-overlay { background: rgba(15, 12, 30, 0.1); backdrop-filter: blur(0px); -webkit-backdrop-filter: blur(0px); }
+        .card:hover .card-image-area .frost-icon { opacity: 0; transform: scale(1.3); }
+
+        .card-detail .card-header { margin-bottom: 14px; position: relative; z-index: 1; }
+        .card-detail .cn-name {
+            font-weight: 700; font-size: 1.25rem; letter-spacing: 0.02em;
+            color: var(--text-primary); line-height: 1.25;
+        }
+        .card-detail .cn-id {
+            font-size: 0.7rem; color: var(--text-muted); font-family: var(--font-mono); letter-spacing: 0.06em; margin-top: 3px;
+        }
+        .card-detail .tags-row { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; position: relative; z-index: 1; }
+        .card-detail .tag {
+            display: inline-block; padding: 4px 12px; border-radius: var(--radius-tag);
+            font-size: 0.74rem; font-weight: 500; letter-spacing: 0.03em;
+            background: var(--tag-bg); color: var(--tag-text);
+            border: 1px solid rgba(180, 160, 230, 0.18); transition: all 0.3s;
+        }
+        .card:hover .card-detail .tag { border-color: rgba(180, 160, 230, 0.42); box-shadow: 0 0 10px rgba(150, 120, 220, 0.18); }
+        .card-detail .info-section { margin-bottom: 10px; position: relative; z-index: 1; font-size: 0.84rem; line-height: 1.55; }
+        .card-detail .info-label { font-weight: 600; font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 3px; display: flex; align-items: center; gap: 6px; }
+        .card-detail .info-label.likes { color: var(--like-text); }
+        .card-detail .info-label.dislikes { color: var(--dislike-text); }
+        .card-detail .info-label .dot { width: 5px; height: 5px; border-radius: 50%; }
+        .card-detail .info-label.likes .dot { background: var(--like-text); }
+        .card-detail .info-label.dislikes .dot { background: var(--dislike-text); }
+        .card-detail .info-content { color: var(--text-secondary); font-size: 0.82rem; padding: 7px 11px; border-radius: 10px; background: rgba(255, 255, 255, 0.02); line-height: 1.45; }
+        .card-detail .likes .info-content { background: var(--like-bg); }
+        .card-detail .dislikes .info-content { background: var(--dislike-bg); }
+
+        .card-detail .contact-hidden { position: relative; z-index: 1; display: inline-block; margin-top: 8px; cursor: pointer; user-select: none; }
+        .card-detail .contact-blurred {
+            display: inline-block; padding: 7px 14px; border-radius: 10px;
+            background: rgba(255, 255, 255, 0.03); border: 1px dashed rgba(255, 255, 255, 0.12);
+            filter: blur(5px); transition: filter 0.35s ease, border-color 0.35s ease, background 0.35s ease;
+            font-size: 0.8rem; color: var(--text-secondary); letter-spacing: 0.02em;
+            cursor: pointer; user-select: all;
+        }
+        .card-detail .contact-label { font-size: 0.64rem; color: var(--text-muted); letter-spacing: 0.07em; text-transform: uppercase; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+        .card-detail .contact-hidden:hover .contact-blurred,
+        .card-detail .contact-hidden.revealed .contact-blurred {
+            filter: blur(0); border-color: rgba(180, 160, 240, 0.5);
+            background: rgba(180, 160, 240, 0.08); box-shadow: 0 0 15px rgba(150, 120, 220, 0.18);
+        }
+        .card-detail .contact-hint-icon {
+            width: 14px; height: 14px; stroke: currentColor; stroke-width: 1.6; fill: none; opacity: 0.55; transition: opacity 0.3s;
+        }
+        .card-detail .contact-hidden:hover .contact-hint-icon { opacity: 1; }
+
+        .card-image {
+            padding: 0 !important; min-height: 320px; position: relative;
+            background-size: cover; background-position: center;
+            border-radius: var(--radius-card); overflow: hidden;
+            cursor: pointer;
+        }
+        .card-image .image-layer {
+            position: absolute; inset: 0; background-size: cover; background-position: center;
+            border-radius: var(--radius-card); filter: blur(6px) brightness(0.55);
+            transition: filter 0.55s ease, transform 0.55s ease; z-index: 0;
+        }
+        .card-image .frost-overlay {
+            position: absolute; inset: 0; border-radius: var(--radius-card);
+            background: rgba(20, 15, 35, 0.45); backdrop-filter: blur(3px);
+            -webkit-backdrop-filter: blur(3px); z-index: 1;
+            transition: background 0.5s ease, backdrop-filter 0.5s ease;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .card-image .frost-icon {
+            width: 36px; height: 36px; stroke: rgba(255,255,255,0.55); stroke-width: 1.5; fill: none;
+            transition: opacity 0.5s ease, transform 0.5s ease; z-index: 2; pointer-events: none;
+        }
+        .card-image:hover .image-layer { filter: blur(0px) brightness(0.9); transform: scale(1.06); }
+        .card-image:hover .frost-overlay { background: rgba(20, 15, 35, 0.1); backdrop-filter: blur(0px); -webkit-backdrop-filter: blur(0px); }
+        .card-image:hover .frost-icon { opacity: 0; transform: scale(1.4); }
+        .card-image .card-tag-float {
+            position: absolute; bottom: 16px; right: 16px; z-index: 3;
+            padding: 5px 12px; border-radius: 20px; font-size: 0.7rem; font-weight: 600;
+            letter-spacing: 0.05em; background: rgba(0, 0, 0, 0.5); color: #fff;
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.2); pointer-events: none;
+        }
+
+        .fab-container { position: fixed; bottom: 32px; right: 32px; z-index: 100; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        .fab {
+            width: 58px; height: 58px; border-radius: 50%;
+            background: var(--fab-bg); border: none; cursor: pointer;
+            font-size: 1.7rem; color: #fff; display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 6px 30px var(--fab-glow), 0 0 0 0 var(--fab-glow);
+            transition: all 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            position: relative; animation: fab-pulse 2.6s ease-in-out infinite;
+        }
+        .fab:hover { transform: scale(1.1); box-shadow: 0 10px 42px var(--fab-glow), 0 0 0 20px transparent; animation: none; }
+        .fab:active { transform: scale(0.93); transition: transform 0.15s ease; }
+        @keyframes fab-pulse {
+            0%, 100% { box-shadow: 0 6px 30px var(--fab-glow), 0 0 0 0 var(--fab-glow); }
+            50% { box-shadow: 0 6px 30px var(--fab-glow), 0 0 0 20px transparent; }
+        }
+        .fab-ring {
+            position: absolute; inset: -6px; border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.22);
+            pointer-events: none; animation: fab-ring-rotate 10s linear infinite;
+        }
+        @keyframes fab-ring-rotate { to { transform: rotate(360deg); } }
+        .fab-label { font-size: 0.68rem; letter-spacing: 0.07em; color: var(--text-muted); text-align: center; opacity: 0; transform: translateY(8px); transition: all 0.4s ease; pointer-events: none; }
+        .fab-container:hover .fab-label { opacity: 1; transform: translateY(0); }
+
+        .modal-overlay {
+            position: fixed; inset: 0; background: var(--modal-overlay);
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+            z-index: 200; display: flex; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.4s ease; padding: 20px;
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: all; }
+        .modal-panel {
+            background: var(--modal-bg); backdrop-filter: blur(34px); -webkit-backdrop-filter: blur(34px);
+            border: 1.5px solid var(--border-card); border-radius: 26px;
+            padding: 34px 28px 28px; width: 100%; max-width: 500px;
+            box-shadow: 0 22px 65px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+            transform: translateY(30px) scale(0.94);
+            transition: transform 0.45s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            position: relative; max-height: 88vh; overflow-y: auto;
+        }
+        .modal-overlay.active .modal-panel { transform: translateY(0) scale(1); }
+        .modal-close {
+            position: absolute; top: 14px; right: 16px; width: 34px; height: 34px;
+            border-radius: 50%; border: 1.5px solid var(--border-card); background: var(--bg-card);
+            cursor: pointer; font-size: 1.1rem; color: var(--text-secondary);
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.3s; z-index: 5;
+        }
+        .modal-close:hover { border-color: rgba(255, 100, 100, 0.5); color: #f88; box-shadow: 0 0 20px rgba(255, 100, 100, 0.22); }
+        .modal-title { font-weight: 700; font-size: 1.25rem; letter-spacing: 0.04em; margin-bottom: 22px; color: var(--text-primary); text-align: center; }
+        .toggle-row { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 22px; }
+        .toggle-label-text { font-size: 0.82rem; font-weight: 500; letter-spacing: 0.04em; color: var(--text-secondary); transition: color 0.3s; }
+        .toggle-label-text.active-mode { color: var(--text-primary); font-weight: 700; }
+        .toggle-switch { position: relative; width: 56px; height: 30px; flex-shrink: 0; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider {
+            position: absolute; inset: 0; background: var(--toggle-track); border-radius: 30px;
+            cursor: pointer; transition: background 0.35s ease; border: 1px solid var(--border-card);
+        }
+        .toggle-slider::after {
+            content: ''; position: absolute; width: 24px; height: 24px;
+            left: 2px; top: 2px; border-radius: 50%; background: #fff;
+            transition: transform 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+        }
+        .toggle-switch input:checked+.toggle-slider { background: var(--toggle-active); border-color: rgba(180, 160, 240, 0.5); }
+        .toggle-switch input:checked+.toggle-slider::after { transform: translateX(26px); }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; color: var(--text-secondary); margin-bottom: 5px; text-transform: uppercase; }
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%; padding: 10px 14px; border-radius: 12px;
+            border: 1.5px solid var(--input-border); background: var(--input-bg);
+            color: var(--text-primary); font-size: 0.9rem; font-family: var(--font-cn);
+            transition: all 0.3s; outline: none; resize: vertical; letter-spacing: 0.02em;
+        }
+        .form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+            border-color: var(--input-focus-border); box-shadow: 0 0 0 4px rgba(150, 130, 230, 0.1);
+            background: rgba(255, 255, 255, 0.06);
+        }
+        .form-group textarea { min-height: 60px; }
+        .form-group select { appearance: none; cursor: pointer; }
+        .upload-zone {
+            border: 2px dashed var(--input-border); border-radius: 14px; padding: 26px;
+            text-align: center; cursor: pointer; transition: all 0.3s;
+            color: var(--text-muted); font-size: 0.84rem; letter-spacing: 0.04em;
+            background: var(--input-bg);
+        }
+        .upload-zone:hover { border-color: var(--input-focus-border); background: rgba(255, 255, 255, 0.04); box-shadow: 0 0 20px rgba(150, 130, 230, 0.1); }
+        .upload-zone .upload-icon { width: 32px; height: 32px; stroke: currentColor; stroke-width: 1.5; fill: none; margin: 0 auto 6px; opacity: 0.6; }
+        .upload-zone small { display: block; margin-top: 4px; opacity: 0.7; }
+        .submit-btn {
+            width: 100%; padding: 12px; border-radius: 14px; border: none;
+            background: linear-gradient(135deg, #9070e0, #6ea8e0); color: #fff;
+            font-weight: 700; font-size: 0.95rem; letter-spacing: 0.05em;
+            cursor: pointer; transition: all 0.35s ease; margin-top: 8px;
+            position: relative; overflow: hidden;
+        }
+        .submit-btn:hover { box-shadow: 0 8px 30px rgba(130, 100, 220, 0.45); transform: translateY(-2px); }
+        .submit-btn:active { transform: scale(0.96); transition: transform 0.1s; }
+        .submit-btn .btn-shimmer {
+            position: absolute; inset: 0;
+            background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,0.2) 45%, rgba(255,255,255,0.35) 50%, rgba(255,255,255,0.2) 55%, transparent 65%);
+            background-size: 200% 100%; animation: shimmer 3s ease-in-out infinite; pointer-events: none;
+        }
+        @keyframes shimmer { 0%, 100% { background-position: -200% 0; } 50% { background-position: 200% 0; } }
+
+        .toast {
+            position: fixed; top: 24px; left: 50%; transform: translateX(-50%) translateY(-120px);
+            z-index: 300; background: rgba(30, 25, 50, 0.92); backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px); border: 1.5px solid rgba(160, 200, 140, 0.45);
+            border-radius: 30px; padding: 12px 24px; color: #c8f0c0; font-weight: 600;
+            font-size: 0.88rem; letter-spacing: 0.04em; box-shadow: 0 8px 30px rgba(100, 200, 120, 0.25);
+            transition: transform 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            pointer-events: none; white-space: nowrap;
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); }
+    </style>
+</head>
+<body class="dark-mode">
+    <div class="bg-aurora aurora-1"></div>
+    <div class="bg-aurora aurora-2"></div>
+    <div class="bg-aurora aurora-3"></div>
+    <canvas id="particle-canvas"></canvas>
+
+    <div class="toast" id="toast">扩列卡片已发布</div>
+
+    <div class="main-container">
+        <div class="top-bar">
+            <div class="brand">
+                <div class="brand-en">AniConnection</div>
+                <div class="brand-cn">数字扩列墙</div>
+                <div class="brand-tagline">随机相遇 · 同频连接</div>
+            </div>
+            <div class="top-actions">
+                <span class="refresh-hint" id="reshuffle-btn" title="重新随机排列卡片">
+                    <span class="dot-pulse"></span> 随机刷新
+                </span>
+                <button class="theme-toggle-btn" id="theme-toggle" title="切换深色/浅色模式">
+                    <svg id="moon-icon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    <svg id="sun-icon" viewBox="0 0 24 24" style="position:absolute;opacity:0;"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72 1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+                </button>
+            </div>
+        </div>
+        <div class="card-wall" id="card-wall"></div>
+    </div>
+
+    <div class="fab-container">
+        <button class="fab" id="fab-btn" aria-label="发布扩列卡片">
+            <span>+</span><span class="fab-ring"></span>
+        </button>
+        <span class="fab-label">发布扩列</span>
+    </div>
+
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal-panel" id="modal-panel">
+            <button class="modal-close" id="modal-close">&#10005;</button>
+            <div class="modal-title">发布扩列卡片</div>
+            <div class="toggle-row">
+                <span class="toggle-label-text active-mode" id="toggle-label-detail">详细模式</span>
+                <label class="toggle-switch"><input type="checkbox" id="mode-toggle"><span class="toggle-slider"></span></label>
+                <span class="toggle-label-text" id="toggle-label-image">纯图模式</span>
+            </div>
+            <form id="submit-form">
+                <div id="detail-fields">
+                    <div class="form-group"><label>CN / 网名</label><input type="text" placeholder="例如：星野梦" id="input-cn" maxlength="30"></div>
+                    <div class="form-group"><label>标签（逗号分隔）</label><input type="text" placeholder="例如：绘画, 音游, 动漫" id="input-tags" maxlength="100"></div>
+                    <div class="form-group"><label>扩列图（可选）</label><div class="upload-zone" id="detail-upload-zone"><svg class="upload-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>点击或拖拽上传氛围图</span><small>不填则使用默认流光背景</small></div></div>
+                    <div class="form-group"><label class="likes-label">喜好</label><textarea placeholder="喜欢的事物..." id="input-likes" maxlength="200"></textarea></div>
+                    <div class="form-group"><label class="dislikes-label">拒</label><textarea placeholder="不太接受的..." id="input-dislikes" maxlength="200"></textarea></div>
+                    <div class="form-group"><label>联系方式（隐蔽展示）</label><input type="text" placeholder="QQ / 微信 / 其他" id="input-contact" maxlength="60"></div>
+                    <div class="form-group"><label>卡片字体</label>
+                        <select id="input-font">
+                            <option value="var(--font-cn)">系统默认</option>
+                            <option value="var(--font-serif)">思源宋体</option>
+                            <option value="var(--font-rounded)">圆润体</option>
+                            <option value="var(--font-cursive)">手写体</option>
+                            <option value="var(--font-mono)">等宽体</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="image-fields" style="display:none;">
+                    <div class="form-group"><label>扩列图片</label><div class="upload-zone" id="image-upload-zone"><svg class="upload-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>点击或拖拽上传扩列图</span><small>原型模拟：将使用随机流光图</small></div></div>
+                </div>
+                <button type="submit" class="submit-btn"><span class="btn-shimmer"></span>发布扩列</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const SVG_EYE = `<svg viewBox="0 0 24 24" class="contact-hint-icon"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+            const SVG_SEARCH = `<svg viewBox="0 0 24 24" class="frost-icon"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`;
+            const SVG_UPLOAD = `<svg viewBox="0 0 24 24" class="upload-icon"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`;
+
+            const DEFAULT_GRADIENTS = [
+                'linear-gradient(135deg, #1a1030 0%, #2d1a50 30%, #1e3050 60%, #0d1a2d 100%)',
+                'linear-gradient(135deg, #0d1a20 0%, #1a3040 30%, #2a1a30 60%, #0f0d1a 100%)',
+                'linear-gradient(135deg, #1a0d20 0%, #2d1540 30%, #1d2840 60%, #0d1218 100%)',
+                'linear-gradient(135deg, #151020 0%, #201835 30%, #182535 60%, #0a0f18 100%)',
+                'linear-gradient(135deg, #0f1520 0%, #1a2535 30%, #201a30 60%, #0d1018 100%)'
+            ];
+            const DEFAULT_PATTERNS = [
+                'radial-gradient(circle at 30% 40%, rgba(200,160,255,0.5) 0%, transparent 40%), radial-gradient(circle at 70% 60%, rgba(100,200,220,0.4) 0%, transparent 35%)',
+                'radial-gradient(circle at 25% 50%, rgba(120,200,240,0.45) 0%, transparent 35%), radial-gradient(circle at 65% 30%, rgba(200,140,240,0.4) 0%, transparent 40%)',
+                'radial-gradient(circle at 60% 35%, rgba(180,220,140,0.4) 0%, transparent 38%), radial-gradient(circle at 30% 55%, rgba(220,150,200,0.45) 0%, transparent 35%)',
+                'radial-gradient(circle at 40% 30%, rgba(255,180,140,0.4) 0%, transparent 32%), radial-gradient(circle at 55% 55%, rgba(140,200,220,0.5) 0%, transparent 40%)',
+                'radial-gradient(circle at 50% 40%, rgba(160,200,255,0.5) 0%, transparent 38%), radial-gradient(circle at 28% 60%, rgba(240,180,200,0.4) 0%, transparent 33%)'
+            ];
+
+            const cardDataPool = [
+                { type:'detail', cn:'星野梦', tags:['绘画','音游','动漫','猫咪'], likes:'画水彩、听J-POP、看新番、撸猫', dislikes:'尬聊、已读不回、过度负能量', contact:'QQ: 2847****', image: true },
+                { type:'detail', cn:'凛冬将至', tags:['游戏','科幻','咖啡','摄影'], likes:'FPS游戏、硬科幻小说、手冲咖啡、街拍', dislikes:'剧透、虚假信息、吵闹环境', contact:'WeChat: winter_**', image: false },
+                { type:'detail', cn:'Sakura', tags:['Cosplay','JK制服','手账','甜点'], likes:'做手账、探店甜品、cos正片、收集贴纸', dislikes:'盗图、催更、伸手党', contact:'QQ: 3156****', image: true },
+                { type:'detail', cn:'深海旅人', tags:['潜水','旅行','哲学','电子乐'], likes:'海岛旅行、ambient音乐、深夜读书', dislikes:'肤浅闲聊、人多拥挤', contact:'Email: deep***@ocean.me', image: false },
+                { type:'detail', cn:'薄荷汽水', tags:['植物','手作','indie音乐','极简'], likes:'养多肉、做手工皂、听独立音乐', dislikes:'塑料浪费、大声公放', contact:'WeChat: mint_so****', image: true },
+                { type:'detail', cn:'電脳猫', tags:['编程','赛博朋克','猫咪','像素画'], likes:'写前端、玩2077、画像素、喂流浪猫', dislikes:'996、无意义会议、封闭生态', contact:'Discord: cybercat#****', image: false },
+                { type:'detail', cn:'月光流域', tags:['钢琴','古典乐','诗歌','月亮'], likes:'弹肖邦、写短诗、夜跑、看月亮', dislikes:'嘈杂、不守时、快餐文化', contact:'QQ: 1793****', image: true },
+                { type:'image', floatTag:'扩列图' },
+                { type:'image', floatTag:'扩列图' },
+                { type:'image', floatTag:'扩列图' },
+                { type:'image', floatTag:'扩列图' },
+                { type:'image', floatTag:'扩列图' }
+            ];
+
+            let currentCards = [];
+            let isLightMode = false;
+            let isImageMode = false;
+            let mouseX = -1000, mouseY = -1000;
+
+            const cardWall = document.getElementById('card-wall');
+            const fabBtn = document.getElementById('fab-btn');
+            const modalOverlay = document.getElementById('modal-overlay');
+            const modalClose = document.getElementById('modal-close');
+            const modeToggle = document.getElementById('mode-toggle');
+            const detailFields = document.getElementById('detail-fields');
+            const imageFields = document.getElementById('image-fields');
+            const toggleLabelDetail = document.getElementById('toggle-label-detail');
+            const toggleLabelImage = document.getElementById('toggle-label-image');
+            const submitForm = document.getElementById('submit-form');
+            const toast = document.getElementById('toast');
+            const themeToggleBtn = document.getElementById('theme-toggle');
+            const reshuffleBtn = document.getElementById('reshuffle-btn');
+            const detailUploadZone = document.getElementById('detail-upload-zone');
+            const imageUploadZone = document.getElementById('image-upload-zone');
+            const moonIcon = document.getElementById('moon-icon');
+            const sunIcon = document.getElementById('sun-icon');
+            const canvas = document.getElementById('particle-canvas');
+            const ctx = canvas.getContext('2d');
+
+            function escapeHTML(str) {
+                return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+            }
+            function randomGradientPair() {
+                const i = Math.floor(Math.random() * DEFAULT_GRADIENTS.length);
+                return { gradient: DEFAULT_GRADIENTS[i], pattern: DEFAULT_PATTERNS[i] };
+            }
+
+            // ---------- 高密度波浪点阵 ----------
+            const DOT_SPACING = 22;
+            let dots = [];
+            let canvasW, canvasH;
+
+            function resizeCanvas() {
+                canvasW = canvas.width = window.innerWidth;
+                canvasH = canvas.height = window.innerHeight;
+                buildDotMatrix();
+            }
+            function buildDotMatrix() {
+                dots = [];
+                const cols = Math.ceil(canvasW / DOT_SPACING);
+                const rows = Math.ceil(canvasH / DOT_SPACING);
+                for (let row = 0; row < rows; row++) {
+                    for (let col = 0; col < cols; col++) {
+                        dots.push({ x: col * DOT_SPACING + DOT_SPACING/2, y: row * DOT_SPACING + DOT_SPACING/2, base: Math.random() * Math.PI * 2 });
+                    }
+                }
+            }
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            window.addEventListener('mousemove', (e) => { mouseX = e.clientX; mouseY = e.clientY; }, { passive: true });
+
+            function animateDotMatrix() {
+                ctx.clearRect(0, 0, canvasW, canvasH);
+                const time = performance.now() * 0.001;
+                const colorBase = isLightMode ? '110, 90, 160' : '175, 150, 230';
+
+                for (const dot of dots) {
+                    const dx = dot.x - mouseX;
+                    const dy = dot.y - mouseY;
+                    const dist = Math.sqrt(dx*dx + dy*dy);
+                    const mouseFactor = dist < 160 ? (1 - dist/160) * 0.5 : 0;
+                    const wave = Math.sin(dot.x * 0.007 + time * 1.6 + dot.base) * 0.5 + Math.cos(dot.y * 0.007 + time * 1.3 + dot.base) * 0.5;
+                    const alpha = Math.max(0.06, 0.22 + 0.28 * wave + mouseFactor);
+                    const radius = Math.max(0.7, 1.1 + 0.35 * wave + mouseFactor * 0.8);
+                    ctx.beginPath();
+                    ctx.arc(dot.x, dot.y, radius, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(${colorBase}, ${alpha.toFixed(3)})`;
+                    ctx.fill();
+                }
+                requestAnimationFrame(animateDotMatrix);
+            }
+            animateDotMatrix();
+
+            // ---------- 卡片渲染 ----------
+            function shuffleArray(arr) { const a = [...arr]; for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]; } return a; }
+            function getRandomCards(count=9) { return shuffleArray(cardDataPool).slice(0,Math.min(count,cardDataPool.length)); }
+
+            function renderDetailCard(card, index, customFont) {
+                const pair = randomGradientPair();
+                const hasImage = card.image;
+                const fontStyle = customFont ? `style="font-family:${escapeHTML(customFont)}"` : '';
+                const tagsHTML = card.tags.map(t => `<span class="tag">${escapeHTML(t)}</span>`).join('');
+                const imageArea = hasImage ? `<div class="card-image-area"><div class="image-layer" style="background:${pair.pattern};background-size:cover;"></div><div class="frost-overlay">${SVG_SEARCH}</div></div>` : '';
+                return `<div class="card-wrapper" style="animation-delay:${index*0.06}s;" data-font="${customFont ? escapeHTML(customFont) : ''}">
+                    <div class="card card-detail" ${fontStyle}>
+                        <div class="glint glint-1"></div><div class="glint glint-2"></div>
+                        ${imageArea}
+                        <div class="card-header"><div class="cn-name">${escapeHTML(card.cn)}</div><div class="cn-id">#${String(index+1).padStart(3,'0')}</div></div>
+                        <div class="tags-row">${tagsHTML}</div>
+                        <div class="info-section likes"><div class="info-label likes"><span class="dot"></span>喜好</div><div class="info-content">${escapeHTML(card.likes)}</div></div>
+                        <div class="info-section dislikes"><div class="info-label dislikes"><span class="dot"></span>拒</div><div class="info-content">${escapeHTML(card.dislikes)}</div></div>
+                        <div class="contact-hidden" title="点击显示/复制联系方式" data-contact="${escapeHTML(card.contact)}">
+                            <div class="contact-label">${SVG_EYE}联系方式</div>
+                            <span class="contact-blurred">${escapeHTML(card.contact)}</span>
+                        </div>
+                    </div></div>`;
+            }
+
+            function renderImageCard(card, index) {
+                const pair = randomGradientPair();
+                return `<div class="card-wrapper" style="animation-delay:${index*0.06}s;">
+                    <div class="card card-image" style="background:${pair.gradient};">
+                        <div class="glint glint-1"></div><div class="glint glint-2"></div>
+                        <div class="image-layer" style="background:${pair.pattern};background-size:cover;"></div>
+                        <div class="frost-overlay">${SVG_SEARCH}</div>
+                        <span class="card-tag-float">${escapeHTML(card.floatTag)}</span>
+                    </div></div>`;
+            }
+
+            function renderCardHTML(cardData, index) {
+                if (cardData.type === 'detail') return renderDetailCard(cardData, index, cardData.font);
+                return renderImageCard(cardData, index);
+            }
+
+            function renderAllCards() {
+                currentCards = getRandomCards(9);
+                cardWall.innerHTML = currentCards.map((c,i) => renderCardHTML(c,i)).join('');
+                const wrappers = cardWall.querySelectorAll('.card-wrapper');
+                gsap.fromTo(wrappers, { opacity:0, y:40, scale:0.92 }, { opacity:1, y:0, scale:1, duration:0.7, stagger:0.07, ease:'power3.out', clearProps:'transform' });
+            }
+
+            cardWall.addEventListener('click', (e) => {
+                const contact = e.target.closest('.contact-hidden');
+                if (!contact) return;
+                const wasRevealed = contact.classList.contains('revealed');
+                contact.classList.toggle('revealed');
+                if (!wasRevealed) {
+                    const text = contact.dataset.contact;
+                    navigator.clipboard?.writeText(text).then(() => showToast('联系方式已复制'));
+                }
+            });
+
+            function updateThemeUI() {
+                if (isLightMode) {
+                    document.body.classList.add('light-mode');
+                    moonIcon.style.opacity = '0'; sunIcon.style.opacity = '1';
+                    themeToggleBtn.title = '切换深色模式';
+                } else {
+                    document.body.classList.remove('light-mode');
+                    moonIcon.style.opacity = '1'; sunIcon.style.opacity = '0';
+                    themeToggleBtn.title = '切换浅色模式';
+                }
+            }
+            themeToggleBtn.addEventListener('click', () => { isLightMode = !isLightMode; updateThemeUI(); });
+
+            reshuffleBtn.addEventListener('click', () => {
+                reshuffleBtn.style.transform = 'scale(0.95)';
+                setTimeout(()=>{ reshuffleBtn.style.transform = 'scale(1)'; },120);
+                const wrappers = cardWall.querySelectorAll('.card-wrapper');
+                gsap.to(wrappers, { opacity:0, y:-20, scale:0.9, duration:0.35, stagger:0.03, ease:'power2.in', onComplete:()=>{ renderAllCards(); } });
+            });
+
+            function openModal() { modalOverlay.classList.add('active'); document.body.style.overflow='hidden'; submitForm.reset(); isImageMode=false; modeToggle.checked=false; resetUploadZones(); updateFormMode(); }
+            function closeModal() { modalOverlay.classList.remove('active'); document.body.style.overflow=''; }
+            fabBtn.addEventListener('click', openModal);
+            modalClose.addEventListener('click', closeModal);
+            modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay) closeModal(); });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modalOverlay.classList.contains('active')) closeModal(); });
+
+            function updateFormMode() {
+                if (isImageMode) {
+                    detailFields.style.display='none'; imageFields.style.display='block';
+                    toggleLabelDetail.classList.remove('active-mode'); toggleLabelImage.classList.add('active-mode');
+                } else {
+                    detailFields.style.display='block'; imageFields.style.display='none';
+                    toggleLabelDetail.classList.add('active-mode'); toggleLabelImage.classList.remove('active-mode');
+                }
+            }
+            modeToggle.addEventListener('change', () => { isImageMode = modeToggle.checked; updateFormMode(); });
+
+            function setupUploadZone(zone) {
+                zone.addEventListener('click', () => {
+                    zone.style.borderColor = 'rgba(160,200,140,0.6)';
+                    zone.querySelector('.upload-icon').style.stroke = 'rgba(160,200,140,0.9)';
+                    zone.querySelector('span').textContent = '已选择图片';
+                    zone.querySelector('small').textContent = '（原型模拟 - 图片已就绪）';
+                    setTimeout(()=>{ zone.style.borderColor = ''; zone.querySelector('.upload-icon').style.stroke = ''; }, 2000);
+                });
+                zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.style.borderColor='rgba(180,150,240,0.7)'; zone.style.background='rgba(255,255,255,0.06)'; });
+                zone.addEventListener('dragleave', () => { zone.style.borderColor=''; zone.style.background=''; });
+                zone.addEventListener('drop', (e) => {
+                    e.preventDefault(); zone.style.borderColor='rgba(160,200,140,0.6)'; zone.style.background='';
+                    zone.querySelector('.upload-icon').style.stroke='rgba(160,200,140,0.9)'; zone.querySelector('span').textContent='已接收图片'; zone.querySelector('small').textContent='（原型模拟）';
+                });
+            }
+            function resetUploadZones() {
+                [detailUploadZone, imageUploadZone].forEach(zone => {
+                    if (!zone) return;
+                    zone.style.borderColor=''; zone.style.background='';
+                    zone.querySelector('.upload-icon').style.stroke='';
+                });
+                if (detailUploadZone) { detailUploadZone.querySelector('span').textContent='点击或拖拽上传氛围图'; detailUploadZone.querySelector('small').textContent='不填则使用默认流光背景'; }
+                if (imageUploadZone) { imageUploadZone.querySelector('span').textContent='点击或拖拽上传扩列图'; imageUploadZone.querySelector('small').textContent='原型模拟：将使用随机流光图'; }
+            }
+            setupUploadZone(detailUploadZone);
+            setupUploadZone(imageUploadZone);
+
+            submitForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                let newCard;
+                if (isImageMode) {
+                    const pair = randomGradientPair();
+                    newCard = { type:'image', imageGradient:pair.gradient, imagePattern:pair.pattern, floatTag:'新扩列图' };
+                } else {
+                    const cnVal = document.getElementById('input-cn').value.trim() || '匿名旅人';
+                    const tagsVal = document.getElementById('input-tags').value.trim() || '扩列';
+                    const likesVal = document.getElementById('input-likes').value.trim() || '热爱生活';
+                    const dislikesVal = document.getElementById('input-dislikes').value.trim() || '暂无';
+                    const contactVal = document.getElementById('input-contact').value.trim() || '暂未填写';
+                    const fontVal = document.getElementById('input-font').value;
+                    newCard = {
+                        type:'detail', cn:cnVal,
+                        tags: tagsVal.split(/[,，]/).map(s=>s.trim()).filter(Boolean).slice(0,5),
+                        likes:likesVal, dislikes:dislikesVal, contact:contactVal,
+                        image: true, font: fontVal
+                    };
+                    if (newCard.tags.length===0) newCard.tags=['扩列'];
+                }
+                const tempDiv = document.createElement('div');
+                tempDiv.innerHTML = renderCardHTML(newCard, 0);
+                const wrapper = tempDiv.querySelector('.card-wrapper');
+                wrapper.style.opacity = '0'; wrapper.style.transform = 'translateY(-30px) scale(0.9)';
+                cardWall.insertBefore(wrapper, cardWall.firstChild);
+                gsap.to(wrapper, { opacity:1, y:0, scale:1, duration:0.6, ease:'back.out(1.4)' });
+                showToast('扩列卡片已发布');
+                closeModal();
+            });
+
+            let toastTimer;
+            function showToast(msg) {
+                toast.textContent = msg; toast.classList.add('show');
+                clearTimeout(toastTimer); toastTimer = setTimeout(()=>{ toast.classList.remove('show'); }, 2200);
+            }
+
+            updateThemeUI();
+            renderAllCards();
+        })();
+    </script>
+</body>
+</html>
