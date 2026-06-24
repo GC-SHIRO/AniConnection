@@ -664,20 +664,17 @@ button { color: inherit; }
   transform: translateY(0) scale(1);
 }
 .image-preview-panel {
-  width: min(760px, 100%);
+  width: fit-content;
+  max-width: calc(100vw - 48px);
   max-height: calc(100vh - 48px);
-  border-radius: 18px;
-  background: rgba(8, 7, 14, 0.64);
-  box-shadow: 0 24px 90px rgba(0, 0, 0, 0.38);
+  border-radius: 12px;
+  background: transparent;
+  box-shadow: none;
   overscroll-behavior: contain;
-  scrollbar-gutter: stable;
 }
 .preview-image-scroll {
-  min-height: min(72vh, 640px);
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  padding: 12px;
+  display: block;
+  padding: 0;
 }
 .preview-raw-image {
   display: block;
@@ -1221,10 +1218,9 @@ button { color: inherit; }
   .modal-panel { padding: 32px 20px 24px; }
   .preview-overlay { padding: 12px; }
   .image-preview-panel {
+    max-width: calc(100vw - 24px);
     max-height: calc(100vh - 24px);
-    border-radius: 14px;
   }
-  .preview-image-scroll { padding: 8px; }
   .preview-raw-image { border-radius: 10px; }
   .form-grid { grid-template-columns: 1fr; gap: 0; }
   .admin-head,
