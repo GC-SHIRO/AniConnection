@@ -122,7 +122,7 @@
     </div>
 
     <div class="preview-overlay" :class="{ active: Boolean(selectedCard) }" :inert="!selectedCard" :aria-hidden="String(!selectedCard)" @click.self="closeCardPreview">
-      <div v-if="selectedCard" class="preview-panel">
+      <div v-if="selectedCard" class="preview-panel" :class="{ 'image-preview-panel': selectedCard.type === 'image' && selectedCard.imageUrl }">
         <button class="modal-close preview-close" type="button" @click="closeCardPreview">&#10005;</button>
 
         <article v-if="selectedCard.type === 'detail'" class="card card-detail preview-card" :style="{ fontFamily: selectedCard.font || 'var(--font-cn)' }">
@@ -157,6 +157,10 @@
             <span class="contact-blurred" :class="{ revealed: revealedContacts.has(selectedCard.id) }">{{ selectedCard.contact }}</span>
           </button>
         </article>
+
+        <div v-else-if="selectedCard.imageUrl" class="preview-image-scroll">
+          <img class="preview-raw-image" :src="selectedCard.imageUrl" :alt="selectedCard.floatTag || '扩列图片预览'" draggable="true" />
+        </div>
 
         <article v-else class="card card-image preview-card preview-image-card" :style="imageCardStyle(selectedCard)">
           <div class="glint glint-1"></div>
@@ -291,6 +295,8 @@ const selectedCard = ref(null);
 const revealedContacts = ref(new Set());
 const detailImageUrl = ref('');
 const imageOnlyUrl = ref('');
+const detailImageFile = ref(null);
+const imageOnlyFile = ref(null);
 const toast = reactive({ visible: false, message: '扩列卡片已发布' });
 const form = reactive(defaultForm());
 let toastTimer = 0;
@@ -324,6 +330,7 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
+  clearSelectedImages();
   cleanupCanvas();
   window.removeEventListener('keydown', handleKeydown);
   window.removeEventListener('hashchange', handleHashChange);
@@ -429,8 +436,7 @@ async function submitAdminPassword() {
 function openModal() {
   Object.assign(form, defaultForm());
   isImageMode.value = false;
-  detailImageUrl.value = '';
-  imageOnlyUrl.value = '';
+  clearSelectedImages();
   isModalOpen.value = true;
   document.body.style.overflow = 'hidden';
 }
@@ -464,11 +470,23 @@ function selectImageFile() {
 }
 
 async function readDetailFile(file) {
-  const dataUrl = await readImageFile(file);
-  if (dataUrl) detailImageUrl.value = dataUrl;
+  const previewUrl = readSelectedImageFile(file);
+  if (!previewUrl) return;
+  revokeObjectUrl(detailImageUrl.value);
+  detailImageUrl.value = previewUrl;
+  detailImageFile.value = file;
 }
 
-async function readImageFile(file) {
+function readImageFile(file) {
+  const previewUrl = readSelectedImageFile(file);
+  if (!previewUrl) return '';
+  revokeObjectUrl(imageOnlyUrl.value);
+  imageOnlyUrl.value = previewUrl;
+  imageOnlyFile.value = file;
+  return previewUrl;
+}
+
+function readSelectedImageFile(file) {
   if (!file) return '';
   if (!file.type.startsWith('image/')) {
     showToast('请选择图片文件');
@@ -478,18 +496,20 @@ async function readImageFile(file) {
     showToast('图片请控制在 2MB 内');
     return '';
   }
-  const dataUrl = await fileToDataUrl(file);
-  if (isImageMode.value) imageOnlyUrl.value = dataUrl;
-  return dataUrl;
+  return URL.createObjectURL(file);
 }
 
-function fileToDataUrl(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ''));
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
+function revokeObjectUrl(url) {
+  if (url?.startsWith('blob:')) URL.revokeObjectURL(url);
+}
+
+function clearSelectedImages() {
+  revokeObjectUrl(detailImageUrl.value);
+  revokeObjectUrl(imageOnlyUrl.value);
+  detailImageUrl.value = '';
+  imageOnlyUrl.value = '';
+  detailImageFile.value = null;
+  imageOnlyFile.value = null;
 }
 
 async function submitCard() {
@@ -498,6 +518,7 @@ async function submitCard() {
 
   const saved = await saveCardToServer(newCard);
   if (saved) {
+    clearSelectedImages();
     if (isAdminView.value && isAdminAuthed.value) await loadAdminCards();
     showToast('已发送，正在后台进行审核');
   } else {
@@ -519,8 +540,7 @@ function buildDetailCard() {
     dislikes: form.dislikes || '暂无',
     contact: form.contact || '暂未填写',
     font: form.font,
-    image: true,
-    imageUrl: detailImageUrl.value
+    image: Boolean(detailImageFile.value)
   });
 }
 
@@ -528,8 +548,7 @@ function buildImageCard() {
   return decorateCard({
     id: crypto.randomUUID(),
     type: 'image',
-    floatTag: '新扩列图',
-    imageUrl: imageOnlyUrl.value
+    floatTag: '新扩列图'
   });
 }
 
@@ -596,10 +615,15 @@ async function loadAdminCards() {
 
 async function saveCardToServer(card) {
   try {
+    const imageFile = card.type === 'image' ? imageOnlyFile.value : detailImageFile.value;
+    const body = new FormData();
+    body.append('card', JSON.stringify(card));
+    if (imageFile) body.append('image', imageFile, imageFile.name || 'upload-image');
+
     const response = await fetch(API_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(card)
+      headers: { Accept: 'application/json' },
+      body
     });
     if (!response.ok) throw new Error('Unable to save card');
     const payload = await response.json();

@@ -663,6 +663,33 @@ button { color: inherit; }
 .preview-overlay.active .preview-panel {
   transform: translateY(0) scale(1);
 }
+.image-preview-panel {
+  width: min(760px, 100%);
+  max-height: calc(100vh - 48px);
+  border-radius: 18px;
+  background: rgba(8, 7, 14, 0.64);
+  box-shadow: 0 24px 90px rgba(0, 0, 0, 0.38);
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.preview-image-scroll {
+  min-height: min(72vh, 640px);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 12px;
+}
+.preview-raw-image {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+  user-select: auto;
+  -webkit-user-select: auto;
+  -webkit-touch-callout: default;
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.32);
+}
 .preview-card {
   min-height: 440px;
   transform: none !important;
@@ -677,6 +704,12 @@ button { color: inherit; }
   top: 12px;
   right: 12px;
   z-index: 8;
+}
+.image-preview-panel .preview-close {
+  position: sticky;
+  top: 12px;
+  margin-left: auto;
+  margin-bottom: -46px;
 }
 
 .fab-container {
@@ -1186,6 +1219,13 @@ button { color: inherit; }
   .card-wall { column-count: 1; column-gap: 0; }
   .fab-container { right: 18px; bottom: 22px; }
   .modal-panel { padding: 32px 20px 24px; }
+  .preview-overlay { padding: 12px; }
+  .image-preview-panel {
+    max-height: calc(100vh - 24px);
+    border-radius: 14px;
+  }
+  .preview-image-scroll { padding: 8px; }
+  .preview-raw-image { border-radius: 10px; }
   .form-grid { grid-template-columns: 1fr; gap: 0; }
   .admin-head,
   .admin-card {

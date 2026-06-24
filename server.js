@@ -10,7 +10,7 @@ const dataDir = resolve('data');
 const uploadDir = join(dataDir, 'uploads');
 const cardsFile = join(dataDir, 'cards.json');
 const databaseFile = join(dataDir, 'aniconnection.sqlite');
-const maxBodyBytes = 6 * 1024 * 1024;
+const maxBodyBytes = 4 * 1024 * 1024;
 const maxImageBytes = 2 * 1024 * 1024;
 const adminPassword = '131072';
 let db;
@@ -264,6 +264,25 @@ function storeDataImage(dataUrl) {
   return `/uploads/${filename}`;
 }
 
+function storeUploadedImage(file) {
+  if (!file?.content?.length) return '';
+  const mimeType = String(file.contentType || '').toLowerCase();
+  const allowedTypes = new Map([
+    ['image/png', 'png'],
+    ['image/jpeg', 'jpg'],
+    ['image/webp', 'webp'],
+    ['image/gif', 'gif']
+  ]);
+  const extension = allowedTypes.get(mimeType);
+  if (!extension) throw new Error('Invalid image type');
+  if (file.content.length > maxImageBytes) throw new Error('Image too large');
+
+  if (!existsSync(uploadDir)) mkdirSync(uploadDir, { recursive: true });
+  const filename = `${randomUUID()}.${extension}`;
+  writeFileSync(join(uploadDir, filename), file.content);
+  return `/uploads/${filename}`;
+}
+
 function sanitizeImageUrl(value) {
   if (typeof value !== 'string') return '';
   if (value.startsWith('/uploads/')) return sanitizeText(value, 180);
@@ -325,10 +344,10 @@ function sendJson(res, statusCode, payload) {
   res.end(JSON.stringify(payload));
 }
 
-function readRequestBody(req) {
+function readRequestBodyBuffer(req) {
   return new Promise((resolve, reject) => {
     let size = 0;
-    let body = '';
+    const chunks = [];
     req.on('data', chunk => {
       size += chunk.length;
       if (size > maxBodyBytes) {
@@ -336,11 +355,73 @@ function readRequestBody(req) {
         req.destroy();
         return;
       }
-      body += chunk;
+      chunks.push(chunk);
     });
-    req.on('end', () => resolve(body));
+    req.on('end', () => resolve(Buffer.concat(chunks)));
     req.on('error', reject);
   });
+}
+
+async function readRequestBody(req) {
+  const body = await readRequestBodyBuffer(req);
+  return body.toString('utf8');
+}
+
+function parseMultipartForm(req, body) {
+  const contentType = req.headers['content-type'] || '';
+  const boundaryMatch = /boundary=(?:"([^"]+)"|([^;]+))/i.exec(contentType);
+  const boundary = boundaryMatch?.[1] || boundaryMatch?.[2];
+  if (!boundary) throw new Error('Missing multipart boundary');
+
+  const delimiter = Buffer.from(`--${boundary}`);
+  const fields = {};
+  const files = {};
+  let cursor = body.indexOf(delimiter);
+  if (cursor === -1) throw new Error('Invalid multipart body');
+  cursor += delimiter.length;
+
+  while (cursor < body.length) {
+    if (body.slice(cursor, cursor + 2).toString() === '--') break;
+    if (body.slice(cursor, cursor + 2).toString() === '\r\n') cursor += 2;
+
+    const next = body.indexOf(delimiter, cursor);
+    if (next === -1) break;
+    let part = body.slice(cursor, next);
+    if (part.slice(-2).toString() === '\r\n') part = part.slice(0, -2);
+
+    const headerEnd = part.indexOf(Buffer.from('\r\n\r\n'));
+    if (headerEnd !== -1) {
+      const headerText = part.slice(0, headerEnd).toString('utf8');
+      const content = part.slice(headerEnd + 4);
+      const disposition = /content-disposition:\s*form-data;([^\r\n]+)/i.exec(headerText)?.[1] || '';
+      const name = /name="([^"]+)"/i.exec(disposition)?.[1];
+      const filename = /filename="([^"]*)"/i.exec(disposition)?.[1];
+      const contentTypeHeader = /content-type:\s*([^\r\n]+)/i.exec(headerText)?.[1]?.trim() || '';
+
+      if (name && filename !== undefined) {
+        files[name] = { filename, contentType: contentTypeHeader, content };
+      } else if (name) {
+        fields[name] = content.toString('utf8');
+      }
+    }
+
+    cursor = next + delimiter.length;
+  }
+
+  return { fields, files };
+}
+
+async function readCardPostInput(req) {
+  const contentType = req.headers['content-type'] || '';
+  if (!contentType.toLowerCase().startsWith('multipart/form-data')) {
+    return JSON.parse((await readRequestBody(req)) || '{}');
+  }
+
+  const body = await readRequestBodyBuffer(req);
+  const { fields, files } = parseMultipartForm(req, body);
+  const input = JSON.parse(fields.card || '{}');
+  const uploadedImageUrl = files.image ? storeUploadedImage(files.image) : '';
+  return uploadedImageUrl ? { ...input, imageUrl: uploadedImageUrl, image: true } : input;
 }
 
 async function handleApi(req, res, pathname) {
@@ -361,15 +442,16 @@ async function handleApi(req, res, pathname) {
 
   if (pathname === '/api/cards' && req.method === 'POST') {
     try {
-      const body = await readRequestBody(req);
-      const card = { ...sanitizeCard(JSON.parse(body || '{}')), status: 'pending', createdAt: new Date().toISOString() };
+      const input = await readCardPostInput(req);
+      const card = { ...sanitizeCard(input), status: 'pending', createdAt: new Date().toISOString() };
       const existing = findCard(card.id);
       if (existing && existing.imageUrl !== card.imageUrl) deleteStoredImage(existing.imageUrl);
       upsertCard(card);
       const cards = readCards('all');
       sendJson(res, 201, { card, cards });
     } catch (error) {
-      sendJson(res, error.message === 'Payload too large' ? 413 : 400, { error: error.message || 'Bad request' });
+      const statusCode = error.message === 'Payload too large' || error.message === 'Image too large' ? 413 : 400;
+      sendJson(res, statusCode, { error: error.message || 'Bad request' });
     }
     return true;
   }
